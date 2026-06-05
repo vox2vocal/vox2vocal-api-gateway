@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common'
 
-import { GatewayController } from './gateway.controller'
+import { AuthModule } from '../auth/auth.module'
 import { UserClientModule } from '../user-client/user-client.module'
+import { GatewayController } from './gateway.controller'
 
 @Module({
-  imports: [UserClientModule],
+  imports: [AuthModule, UserClientModule],
   controllers: [GatewayController],
 })
 export class GatewayModule {}

@@ -17,8 +17,16 @@ type UserGrpcResponse = {
   role: string
 }
 
+type AuthenticateUserGrpcResponse = {
+  user?: UserGrpcResponse
+}
+
 type UserGrpcService = {
   getUser(request: { userId?: string; user_id?: string }): Observable<UserGrpcResponse>
+  authenticateUser(request: {
+    email?: string
+    password?: string
+  }): Observable<AuthenticateUserGrpcResponse>
 }
 
 @Injectable()
@@ -34,6 +42,25 @@ export class UserClientService implements OnModuleInit {
   async getUser(userId: string): Promise<GatewayUser> {
     const user = await firstValueFrom(this.userService.getUser({ user_id: userId }))
 
+    return this.toGatewayUser(user)
+  }
+
+  async authenticateUser(email: string, password: string): Promise<GatewayUser> {
+    const response = await firstValueFrom(
+      this.userService.authenticateUser({
+        email,
+        password,
+      }),
+    )
+
+    if (!response.user) {
+      throw new Error('User service returned an empty authentication response')
+    }
+
+    return this.toGatewayUser(response.user)
+  }
+
+  private toGatewayUser(user: UserGrpcResponse): GatewayUser {
     return {
       id: user.id,
       email: user.email,
