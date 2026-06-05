@@ -3,8 +3,15 @@ syntax = "proto3";
 package gateway;
 
 service GatewayService {
+  rpc SignUp(SignUpRequest) returns (AuthTokenResponse);
   rpc Login(LoginRequest) returns (AuthTokenResponse);
   rpc GetCurrentUser(GetCurrentUserRequest) returns (UserResponse);
+}
+
+message SignUpRequest {
+  string email = 1;
+  string password = 2;
+  string display_name = 3;
 }
 
 message LoginRequest {

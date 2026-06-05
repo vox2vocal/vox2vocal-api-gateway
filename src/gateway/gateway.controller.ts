@@ -9,6 +9,13 @@ type LoginRequest = {
   password?: string
 }
 
+type SignUpRequest = {
+  email?: string
+  password?: string
+  displayName?: string
+  display_name?: string
+}
+
 type GetCurrentUserRequest = {
   accessToken?: string
   access_token?: string
@@ -35,9 +42,30 @@ export class GatewayController {
     private readonly tokenService: TokenService,
   ) {}
 
+  @GrpcMethod('GatewayService', 'SignUp')
+  async signUp(request: SignUpRequest): Promise<AuthTokenResponse> {
+    const user = await this.userClient.createPasswordUser(
+      request.email ?? '',
+      request.password ?? '',
+      request.displayName ?? request.display_name ?? '',
+    )
+
+    return this.issueAuthTokenResponse(user)
+  }
+
   @GrpcMethod('GatewayService', 'Login')
   async login(request: LoginRequest): Promise<AuthTokenResponse> {
     const user = await this.userClient.authenticateUser(request.email ?? '', request.password ?? '')
+
+    return this.issueAuthTokenResponse(user)
+  }
+
+  private async issueAuthTokenResponse(user: {
+    id: string
+    email: string
+    displayName: string
+    role: string
+  }): Promise<AuthTokenResponse> {
     const tokens = await this.tokenService.issueTokens({
       id: user.id,
       email: user.email,
