@@ -9,12 +9,14 @@ describe('UserClientService 테스트', () => {
   let clientGrpc: jest.Mocked<Pick<ClientGrpc, 'getService'>>
   let userGrpcService: {
     getUser: jest.Mock
+    createPasswordUser: jest.Mock
     authenticateUser: jest.Mock
   }
 
   beforeEach(() => {
     userGrpcService = {
       getUser: jest.fn(),
+      createPasswordUser: jest.fn(),
       authenticateUser: jest.fn(),
     }
     clientGrpc = {
@@ -78,6 +80,36 @@ describe('UserClientService 테스트', () => {
       email: 'user@example.com',
       password: 'password',
     })
+  })
+
+  it('createPasswordUser를 downstream email/password/display_name 요청으로 매핑한다', async () => {
+    userGrpcService.createPasswordUser.mockReturnValue(
+      of({
+        user: createUserGrpcResponse(),
+      }),
+    )
+
+    await expect(
+      service.createPasswordUser('user@example.com', 'password123', 'User'),
+    ).resolves.toEqual({
+      id: 'user-id',
+      email: 'user@example.com',
+      displayName: 'User',
+      role: 'USER',
+    })
+    expect(userGrpcService.createPasswordUser).toHaveBeenCalledWith({
+      email: 'user@example.com',
+      password: 'password123',
+      display_name: 'User',
+    })
+  })
+
+  it('회원 가입 응답에 user wrapper가 없으면 명시적인 오류를 던진다', async () => {
+    userGrpcService.createPasswordUser.mockReturnValue(of({}))
+
+    await expect(
+      service.createPasswordUser('user@example.com', 'password123', 'User'),
+    ).rejects.toThrow('User service returned an empty signup response')
   })
 
   it('인증 응답에 user wrapper가 없으면 명시적인 오류를 던진다', async () => {

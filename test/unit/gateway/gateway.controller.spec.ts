@@ -5,12 +5,15 @@ import { createGatewayUser } from '../../helpers/fixtures'
 
 describe('GatewayController 테스트', () => {
   let controller: GatewayController
-  let userClient: jest.Mocked<Pick<UserClientService, 'authenticateUser' | 'getUser'>>
+  let userClient: jest.Mocked<
+    Pick<UserClientService, 'authenticateUser' | 'createPasswordUser' | 'getUser'>
+  >
   let tokenService: jest.Mocked<Pick<TokenService, 'issueTokens' | 'verifyAccessToken'>>
 
   beforeEach(() => {
     userClient = {
       authenticateUser: jest.fn(),
+      createPasswordUser: jest.fn(),
       getUser: jest.fn(),
     }
     tokenService = {
@@ -22,6 +25,58 @@ describe('GatewayController 테스트', () => {
       userClient as unknown as UserClientService,
       tokenService as unknown as TokenService,
     )
+  })
+
+  it('회원 가입 후 발급된 token을 protobuf 응답 형태로 반환한다', async () => {
+    const user = createGatewayUser()
+
+    userClient.createPasswordUser.mockResolvedValue(user)
+    tokenService.issueTokens.mockResolvedValue({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      expiresIn: 900,
+    })
+
+    await expect(
+      controller.signUp({
+        email: 'user@example.com',
+        password: 'password123',
+        display_name: 'User',
+      }),
+    ).resolves.toEqual({
+      access_token: 'access-token',
+      refresh_token: 'refresh-token',
+      expires_in: 900,
+      user: {
+        id: 'user-id',
+        email: 'user@example.com',
+        display_name: 'User',
+        role: 'USER',
+      },
+    })
+    expect(userClient.createPasswordUser).toHaveBeenCalledWith(
+      'user@example.com',
+      'password123',
+      'User',
+    )
+    expect(tokenService.issueTokens).toHaveBeenCalledWith({
+      id: 'user-id',
+      email: 'user@example.com',
+      role: 'USER',
+    })
+  })
+
+  it('회원 가입 누락 필드는 빈 문자열로 전달한다', async () => {
+    userClient.createPasswordUser.mockResolvedValue(createGatewayUser())
+    tokenService.issueTokens.mockResolvedValue({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      expiresIn: 900,
+    })
+
+    await controller.signUp({})
+
+    expect(userClient.createPasswordUser).toHaveBeenCalledWith('', '', '')
   })
 
   it('사용자를 인증하고 발급된 token을 protobuf 응답 형태로 반환한다', async () => {

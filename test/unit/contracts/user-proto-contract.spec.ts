@@ -9,8 +9,11 @@ describe('user.proto downstream contract 테스트', () => {
     expect(proto).toContain('service UserService')
   })
 
-  it('GetUser와 AuthenticateUser RPC를 선언한다', () => {
+  it('GetUser, CreatePasswordUser, AuthenticateUser RPC를 선언한다', () => {
     expect(proto).toContain('rpc GetUser(GetUserRequest) returns (UserResponse);')
+    expect(proto).toContain(
+      'rpc CreatePasswordUser(CreatePasswordUserRequest) returns (CreatePasswordUserResponse);',
+    )
     expect(proto).toContain(
       'rpc AuthenticateUser(AuthenticateUserRequest) returns (AuthenticateUserResponse);',
     )
@@ -20,7 +23,7 @@ describe('user.proto downstream contract 테스트', () => {
     expect(proto).toContain('string user_id = 1;')
     expect(proto).toContain('string email = 1;')
     expect(proto).toContain('string password = 2;')
-    expect(proto).toContain('UserResponse user = 1;')
     expect(proto).toContain('string display_name = 3;')
+    expect(proto).toContain('UserResponse user = 1;')
   })
 })
