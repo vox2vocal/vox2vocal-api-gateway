@@ -1,5 +1,6 @@
 import { TokenService } from '../../../src/auth/token.service'
 import { GatewayController } from '../../../src/gateway/gateway.controller'
+import { PresignedUploadService } from '../../../src/upload/presigned-upload.service'
 import { UserClientService } from '../../../src/user-client/user-client.service'
 import { createGatewayUser } from '../../helpers/fixtures'
 
@@ -26,6 +27,7 @@ describe('GatewayController 테스트', () => {
       | 'verifyRefreshToken'
     >
   >
+  let presignedUploadService: jest.Mocked<Pick<PresignedUploadService, 'createUploadSession'>>
 
   beforeEach(() => {
     userClient = {
@@ -48,6 +50,22 @@ describe('GatewayController 테스트', () => {
         type: 'refresh',
       }),
     }
+    presignedUploadService = {
+      createUploadSession: jest.fn().mockReturnValue({
+        audioAssetId: 'aud_123',
+        bucket: 'vox2vocal-audio-assets',
+        expiresAt: '2026-06-10T00:15:00.000Z',
+        expiresIn: 900,
+        headers: {
+          'content-type': 'audio/mpeg',
+        },
+        idempotencyKey: 'upload-session-123',
+        method: 'PUT',
+        sourceObjectKey: 'audio-assets/aud_123/original/input.mp3',
+        uploadUrl:
+          'http://localhost:19000/vox2vocal-audio-assets/audio-assets/aud_123/original/input.mp3',
+      }),
+    }
     userClient.registerRefreshToken.mockResolvedValue({
       status: 'OK',
       tokenFamily: 'family-id',
@@ -57,6 +75,7 @@ describe('GatewayController 테스트', () => {
     controller = new GatewayController(
       userClient as unknown as UserClientService,
       tokenService as unknown as TokenService,
+      presignedUploadService as unknown as PresignedUploadService,
     )
   })
 
@@ -223,6 +242,42 @@ describe('GatewayController 테스트', () => {
     await expect(controller.getCurrentUser({})).rejects.toThrow('missing token')
     expect(tokenService.verifyAccessToken).toHaveBeenCalledWith('')
     expect(userClient.getUser).not.toHaveBeenCalled()
+  })
+
+  it('access token을 검증하고 audio upload presigned URL 응답을 반환한다', async () => {
+    tokenService.verifyAccessToken.mockResolvedValue({
+      email: 'user@example.com',
+      role: 'USER',
+      sub: 'user-id',
+      type: 'access',
+    })
+
+    await expect(
+      controller.createAudioUploadSession({
+        access_token: 'access-token',
+        content_type: 'audio/mpeg',
+        original_filename: 'input.mp3',
+      }),
+    ).resolves.toEqual({
+      audio_asset_id: 'aud_123',
+      bucket: 'vox2vocal-audio-assets',
+      expires_at: '2026-06-10T00:15:00.000Z',
+      expires_in: 900,
+      headers: {
+        'content-type': 'audio/mpeg',
+      },
+      idempotency_key: 'upload-session-123',
+      method: 'PUT',
+      source_object_key: 'audio-assets/aud_123/original/input.mp3',
+      upload_url:
+        'http://localhost:19000/vox2vocal-audio-assets/audio-assets/aud_123/original/input.mp3',
+    })
+    expect(tokenService.verifyAccessToken).toHaveBeenCalledWith('access-token')
+    expect(presignedUploadService.createUploadSession).toHaveBeenCalledWith({
+      contentType: 'audio/mpeg',
+      originalFilename: 'input.mp3',
+      userId: 'user-id',
+    })
   })
 
   it('refresh token을 회전하고 새 token 응답을 반환한다', async () => {

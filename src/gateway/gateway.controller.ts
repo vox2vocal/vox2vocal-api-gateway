@@ -2,6 +2,7 @@ import { Controller, ForbiddenException, UnauthorizedException } from '@nestjs/c
 import { GrpcMethod } from '@nestjs/microservices'
 
 import { TokenService } from '../auth/token.service'
+import { PresignedUploadService } from '../upload/presigned-upload.service'
 import { UserClientService } from '../user-client/user-client.service'
 
 type LoginRequest = {
@@ -28,6 +29,15 @@ type RefreshSessionRequest = {
 
 type LogoutRequest = RefreshSessionRequest
 
+type CreateAudioUploadSessionRequest = {
+  accessToken?: string
+  access_token?: string
+  contentType?: string
+  content_type?: string
+  originalFilename?: string
+  original_filename?: string
+}
+
 type UserResponse = {
   id: string
   email: string
@@ -48,11 +58,24 @@ type LogoutResponse = {
   status: string
 }
 
+type CreateAudioUploadSessionResponse = {
+  audio_asset_id: string
+  bucket: string
+  expires_at: string
+  expires_in: number
+  headers: Record<string, string>
+  idempotency_key: string
+  method: string
+  source_object_key: string
+  upload_url: string
+}
+
 @Controller()
 export class GatewayController {
   constructor(
     private readonly userClient: UserClientService,
     private readonly tokenService: TokenService,
+    private readonly presignedUploadService: PresignedUploadService,
   ) {}
 
   @GrpcMethod('GatewayService', 'SignUp')
@@ -108,6 +131,31 @@ export class GatewayController {
     return {
       ok: revokeResult.status === 'OK',
       status: revokeResult.status,
+    }
+  }
+
+  @GrpcMethod('GatewayService', 'CreateAudioUploadSession')
+  async createAudioUploadSession(
+    request: CreateAudioUploadSessionRequest,
+  ): Promise<CreateAudioUploadSessionResponse> {
+    const accessToken = request.accessToken ?? request.access_token ?? ''
+    const payload = await this.tokenService.verifyAccessToken(accessToken)
+    const session = this.presignedUploadService.createUploadSession({
+      contentType: request.contentType ?? request.content_type ?? '',
+      originalFilename: request.originalFilename ?? request.original_filename ?? '',
+      userId: payload.sub,
+    })
+
+    return {
+      audio_asset_id: session.audioAssetId,
+      bucket: session.bucket,
+      expires_at: session.expiresAt,
+      expires_in: session.expiresIn,
+      headers: session.headers,
+      idempotency_key: session.idempotencyKey,
+      method: session.method,
+      source_object_key: session.sourceObjectKey,
+      upload_url: session.uploadUrl,
     }
   }
 
