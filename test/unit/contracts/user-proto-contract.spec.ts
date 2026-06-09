@@ -17,6 +17,15 @@ describe('user.proto downstream contract 테스트', () => {
     expect(proto).toContain(
       'rpc AuthenticateUser(AuthenticateUserRequest) returns (AuthenticateUserResponse);',
     )
+    expect(proto).toContain(
+      'rpc RegisterRefreshToken(RegisterRefreshTokenRequest) returns (RefreshTokenResponse);',
+    )
+    expect(proto).toContain(
+      'rpc RotateRefreshToken(RotateRefreshTokenRequest) returns (RefreshTokenResponse);',
+    )
+    expect(proto).toContain(
+      'rpc RevokeRefreshToken(RevokeRefreshTokenRequest) returns (RefreshTokenResponse);',
+    )
   })
 
   it('downstream 요청과 wrapper가 있는 인증 응답 필드를 선언한다', () => {

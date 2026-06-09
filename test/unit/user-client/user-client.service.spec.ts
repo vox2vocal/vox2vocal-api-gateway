@@ -11,6 +11,9 @@ describe('UserClientService 테스트', () => {
     getUser: jest.Mock
     createPasswordUser: jest.Mock
     authenticateUser: jest.Mock
+    registerRefreshToken: jest.Mock
+    revokeRefreshToken: jest.Mock
+    rotateRefreshToken: jest.Mock
   }
 
   beforeEach(() => {
@@ -18,6 +21,9 @@ describe('UserClientService 테스트', () => {
       getUser: jest.fn(),
       createPasswordUser: jest.fn(),
       authenticateUser: jest.fn(),
+      registerRefreshToken: jest.fn(),
+      revokeRefreshToken: jest.fn(),
+      rotateRefreshToken: jest.fn(),
     }
     clientGrpc = {
       getService: jest.fn().mockReturnValue(userGrpcService),
@@ -124,5 +130,75 @@ describe('UserClientService 테스트', () => {
     userGrpcService.getUser.mockReturnValue(throwError(() => new Error('downstream unavailable')))
 
     await expect(service.getUser('user-id')).rejects.toThrow('downstream unavailable')
+  })
+
+  it('registerRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
+    userGrpcService.registerRefreshToken.mockReturnValue(
+      of({
+        status: 'OK',
+        token_family: 'family-id',
+        token_id: 'token-row-id',
+      }),
+    )
+
+    await expect(
+      service.registerRefreshToken({
+        expiresAt: new Date('2026-06-17T00:00:00.000Z'),
+        tokenFamily: 'family-id',
+        tokenHash: 'hmac-hash',
+        userId: 'user-id',
+      }),
+    ).resolves.toEqual({
+      status: 'OK',
+      tokenFamily: 'family-id',
+      tokenId: 'token-row-id',
+    })
+    expect(userGrpcService.registerRefreshToken).toHaveBeenCalledWith({
+      expires_at: '2026-06-17T00:00:00.000Z',
+      token_family: 'family-id',
+      token_hash: 'hmac-hash',
+      user_id: 'user-id',
+    })
+  })
+
+  it('rotateRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
+    userGrpcService.rotateRefreshToken.mockReturnValue(
+      of({
+        status: 'TOKEN_REUSE_DETECTED',
+        token_family: 'family-id',
+        token_id: 'token-row-id',
+      }),
+    )
+
+    await expect(
+      service.rotateRefreshToken({
+        expiresAt: new Date('2026-06-17T00:00:00.000Z'),
+        nextTokenHash: 'next-hash',
+        tokenFamily: 'family-id',
+        tokenHash: 'old-hash',
+        userId: 'user-id',
+      }),
+    ).resolves.toEqual({
+      status: 'TOKEN_REUSE_DETECTED',
+      tokenFamily: 'family-id',
+      tokenId: 'token-row-id',
+    })
+  })
+
+  it('revokeRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
+    userGrpcService.revokeRefreshToken.mockReturnValue(
+      of({
+        status: 'OK',
+        token_family: 'family-id',
+        token_id: 'token-row-id',
+      }),
+    )
+
+    await service.revokeRefreshToken('hmac-hash')
+
+    expect(userGrpcService.revokeRefreshToken).toHaveBeenCalledWith({
+      revoked_reason: 'logout',
+      token_hash: 'hmac-hash',
+    })
   })
 })

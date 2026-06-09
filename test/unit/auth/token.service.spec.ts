@@ -27,6 +27,7 @@ describe('TokenService 테스트', () => {
     expect(tokens.refreshToken).toEqual(expect.any(String))
     expect(tokens.accessToken).not.toEqual(tokens.refreshToken)
     expect(tokens.expiresIn).toBe(900)
+    expect(tokens.refreshExpiresIn).toBe(604800)
   })
 
   it('access token을 검증하고 payload를 반환한다', async () => {
@@ -52,9 +53,33 @@ describe('TokenService 테스트', () => {
     const tokens = await tokenService.issueTokens(createGatewayUser())
 
     await expect(tokenService.verifyRefreshToken(tokens.refreshToken)).resolves.toMatchObject({
+      familyId: expect.any(String),
+      jti: expect.any(String),
       sub: 'user-id',
-      email: 'user@example.com',
-      role: 'USER',
+      type: 'refresh',
+    })
+  })
+
+  it('refresh token HMAC hash를 안정적으로 생성한다', async () => {
+    const tokenService = createTokenService({
+      REFRESH_TOKEN_HASH_SECRET: 'hash-secret',
+    })
+
+    expect(tokenService.hashRefreshToken('refresh-token')).toBe(
+      tokenService.hashRefreshToken('refresh-token'),
+    )
+    expect(tokenService.hashRefreshToken('refresh-token')).not.toBe('refresh-token')
+  })
+
+  it('기존 refresh family id로 새 token pair를 발급한다', async () => {
+    const tokenService = createTokenService({
+      JWT_ACCESS_SECRET: 'test-access-secret',
+      JWT_REFRESH_SECRET: 'test-refresh-secret',
+    })
+    const tokens = await tokenService.issueTokens(createGatewayUser(), 'existing-family')
+
+    await expect(tokenService.verifyRefreshToken(tokens.refreshToken)).resolves.toMatchObject({
+      familyId: 'existing-family',
       type: 'refresh',
     })
   })

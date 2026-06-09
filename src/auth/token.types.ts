@@ -10,11 +10,21 @@ export type AuthTokens = {
   accessToken: string
   refreshToken: string
   expiresIn: number
+  refreshExpiresIn: number
 }
 
-export type AuthTokenPayload = {
+export type AccessTokenPayload = {
   sub: string
   email: string
   role: string
-  type: TokenType
+  type: 'access'
 }
+
+export type RefreshTokenPayload = {
+  familyId: string
+  jti: string
+  sub: string
+  type: 'refresh'
+}
+
+export type AuthTokenPayload = AccessTokenPayload | RefreshTokenPayload

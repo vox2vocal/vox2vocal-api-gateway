@@ -25,6 +25,22 @@ type CreatePasswordUserGrpcResponse = {
   user?: UserGrpcResponse
 }
 
+export type RefreshTokenGrpcStatus = 'INVALID' | 'OK' | 'TOKEN_REUSE_DETECTED'
+
+export type RefreshTokenResult = {
+  status: RefreshTokenGrpcStatus
+  tokenFamily: string
+  tokenId: string
+}
+
+type RefreshTokenGrpcResponse = {
+  status?: RefreshTokenGrpcStatus
+  tokenFamily?: string
+  tokenId?: string
+  token_family?: string
+  token_id?: string
+}
+
 type UserGrpcService = {
   getUser(request: { userId?: string; user_id?: string }): Observable<UserGrpcResponse>
   createPasswordUser(request: {
@@ -37,6 +53,24 @@ type UserGrpcService = {
     email?: string
     password?: string
   }): Observable<AuthenticateUserGrpcResponse>
+  registerRefreshToken(request: {
+    expires_at?: string
+    token_family?: string
+    token_hash?: string
+    user_id?: string
+  }): Observable<RefreshTokenGrpcResponse>
+  revokeRefreshToken(request: {
+    revoked_reason?: string
+    token_hash?: string
+  }): Observable<RefreshTokenGrpcResponse>
+  rotateRefreshToken(request: {
+    expires_at?: string
+    next_token_hash?: string
+    revoked_reason?: string
+    token_family?: string
+    token_hash?: string
+    user_id?: string
+  }): Observable<RefreshTokenGrpcResponse>
 }
 
 @Injectable()
@@ -90,12 +124,70 @@ export class UserClientService implements OnModuleInit {
     return this.toGatewayUser(response.user)
   }
 
+  async registerRefreshToken(input: {
+    expiresAt: Date
+    tokenFamily: string
+    tokenHash: string
+    userId: string
+  }): Promise<RefreshTokenResult> {
+    const response = await firstValueFrom(
+      this.userService.registerRefreshToken({
+        expires_at: input.expiresAt.toISOString(),
+        token_family: input.tokenFamily,
+        token_hash: input.tokenHash,
+        user_id: input.userId,
+      }),
+    )
+
+    return this.toRefreshTokenResult(response)
+  }
+
+  async rotateRefreshToken(input: {
+    expiresAt: Date
+    nextTokenHash: string
+    tokenFamily: string
+    tokenHash: string
+    userId: string
+  }): Promise<RefreshTokenResult> {
+    const response = await firstValueFrom(
+      this.userService.rotateRefreshToken({
+        expires_at: input.expiresAt.toISOString(),
+        next_token_hash: input.nextTokenHash,
+        revoked_reason: 'rotated',
+        token_family: input.tokenFamily,
+        token_hash: input.tokenHash,
+        user_id: input.userId,
+      }),
+    )
+
+    return this.toRefreshTokenResult(response)
+  }
+
+  async revokeRefreshToken(tokenHash: string): Promise<RefreshTokenResult> {
+    const response = await firstValueFrom(
+      this.userService.revokeRefreshToken({
+        revoked_reason: 'logout',
+        token_hash: tokenHash,
+      }),
+    )
+
+    return this.toRefreshTokenResult(response)
+  }
+
   private toGatewayUser(user: UserGrpcResponse): GatewayUser {
     return {
       id: user.id,
       email: user.email,
       displayName: user.displayName ?? user.display_name ?? '',
       role: user.role,
+    }
+  }
+
+  private toRefreshTokenResult(response: RefreshTokenGrpcResponse): RefreshTokenResult {
+    return {
+      status: response.status ?? 'INVALID',
+      tokenFamily: response.tokenFamily ?? response.token_family ?? '',
+      tokenId: response.tokenId ?? response.token_id ?? '',
     }
   }
 }

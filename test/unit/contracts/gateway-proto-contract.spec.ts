@@ -12,6 +12,10 @@ describe('gateway.proto contract 테스트', () => {
   it('SignUp, Login, GetCurrentUser RPC를 선언한다', () => {
     expect(proto).toContain('rpc SignUp(SignUpRequest) returns (AuthTokenResponse);')
     expect(proto).toContain('rpc Login(LoginRequest) returns (AuthTokenResponse);')
+    expect(proto).toContain(
+      'rpc RefreshSession(RefreshSessionRequest) returns (AuthTokenResponse);',
+    )
+    expect(proto).toContain('rpc Logout(LogoutRequest) returns (LogoutResponse);')
     expect(proto).toContain('rpc GetCurrentUser(GetCurrentUserRequest) returns (UserResponse);')
   })
 
@@ -23,5 +27,6 @@ describe('gateway.proto contract 테스트', () => {
     expect(proto).toContain('string refresh_token = 2;')
     expect(proto).toContain('int32 expires_in = 3;')
     expect(proto).toContain('UserResponse user = 4;')
+    expect(proto).toContain('int32 refresh_expires_in = 5;')
   })
 })
