@@ -97,11 +97,16 @@ describe('GatewayController 테스트', () => {
         display_name: 'User',
       }),
     ).resolves.toEqual({
+      accessToken: 'access-token',
       access_token: 'access-token',
-      refresh_token: 'refresh-token',
+      expiresIn: 900,
       expires_in: 900,
+      refreshExpiresIn: 604800,
       refresh_expires_in: 604800,
+      refreshToken: 'refresh-token',
+      refresh_token: 'refresh-token',
       user: {
+        displayName: 'User',
         id: 'user-id',
         email: 'user@example.com',
         display_name: 'User',
@@ -157,11 +162,16 @@ describe('GatewayController 테스트', () => {
         password: 'password',
       }),
     ).resolves.toEqual({
+      accessToken: 'access-token',
       access_token: 'access-token',
-      refresh_token: 'refresh-token',
+      expiresIn: 900,
       expires_in: 900,
+      refreshExpiresIn: 604800,
       refresh_expires_in: 604800,
+      refreshToken: 'refresh-token',
+      refresh_token: 'refresh-token',
       user: {
+        displayName: 'User',
         id: 'user-id',
         email: 'user@example.com',
         display_name: 'User',
@@ -212,6 +222,7 @@ describe('GatewayController 테스트', () => {
     userClient.getUser.mockResolvedValue(createGatewayUser())
 
     await expect(controller.getCurrentUser({ access_token: 'access-token' })).resolves.toEqual({
+      displayName: 'User',
       id: 'user-id',
       email: 'user@example.com',
       display_name: 'User',
@@ -297,11 +308,16 @@ describe('GatewayController 테스트', () => {
     await expect(
       controller.refreshSession({ refresh_token: 'old-refresh-token' }),
     ).resolves.toEqual({
+      accessToken: 'next-access-token',
       access_token: 'next-access-token',
+      expiresIn: 900,
       expires_in: 900,
+      refreshExpiresIn: 604800,
       refresh_expires_in: 604800,
+      refreshToken: 'next-refresh-token',
       refresh_token: 'next-refresh-token',
       user: {
+        displayName: 'User',
         display_name: 'User',
         email: 'user@example.com',
         id: 'user-id',

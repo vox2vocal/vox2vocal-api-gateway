@@ -48,7 +48,7 @@ describe('UserClientService 테스트', () => {
       displayName: 'Snake User',
       role: 'USER',
     })
-    expect(userGrpcService.getUser).toHaveBeenCalledWith({ user_id: 'user-id' })
+    expect(userGrpcService.getUser).toHaveBeenCalledWith({ userId: 'user-id', user_id: 'user-id' })
   })
 
   it('downstream camelCase displayName 응답을 허용한다', async () => {
@@ -104,9 +104,10 @@ describe('UserClientService 테스트', () => {
       role: 'USER',
     })
     expect(userGrpcService.createPasswordUser).toHaveBeenCalledWith({
+      displayName: 'User',
+      display_name: 'User',
       email: 'user@example.com',
       password: 'password123',
-      display_name: 'User',
     })
   })
 
@@ -132,7 +133,7 @@ describe('UserClientService 테스트', () => {
     await expect(service.getUser('user-id')).rejects.toThrow('downstream unavailable')
   })
 
-  it('registerRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
+  it('registerRefreshToken을 downstream snake_case/camelCase user id 요청으로 매핑한다', async () => {
     userGrpcService.registerRefreshToken.mockReturnValue(
       of({
         status: 'OK',
@@ -154,14 +155,18 @@ describe('UserClientService 테스트', () => {
       tokenId: 'token-row-id',
     })
     expect(userGrpcService.registerRefreshToken).toHaveBeenCalledWith({
+      expiresAt: '2026-06-17T00:00:00.000Z',
       expires_at: '2026-06-17T00:00:00.000Z',
+      tokenFamily: 'family-id',
       token_family: 'family-id',
+      tokenHash: 'hmac-hash',
       token_hash: 'hmac-hash',
+      userId: 'user-id',
       user_id: 'user-id',
     })
   })
 
-  it('rotateRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
+  it('rotateRefreshToken을 downstream snake_case/camelCase user id 요청으로 매핑한다', async () => {
     userGrpcService.rotateRefreshToken.mockReturnValue(
       of({
         status: 'TOKEN_REUSE_DETECTED',
@@ -183,6 +188,20 @@ describe('UserClientService 테스트', () => {
       tokenFamily: 'family-id',
       tokenId: 'token-row-id',
     })
+    expect(userGrpcService.rotateRefreshToken).toHaveBeenCalledWith({
+      expiresAt: '2026-06-17T00:00:00.000Z',
+      expires_at: '2026-06-17T00:00:00.000Z',
+      nextTokenHash: 'next-hash',
+      next_token_hash: 'next-hash',
+      revokedReason: 'rotated',
+      revoked_reason: 'rotated',
+      tokenFamily: 'family-id',
+      token_family: 'family-id',
+      tokenHash: 'old-hash',
+      token_hash: 'old-hash',
+      userId: 'user-id',
+      user_id: 'user-id',
+    })
   })
 
   it('revokeRefreshToken을 downstream snake_case 요청으로 매핑한다', async () => {
@@ -197,7 +216,9 @@ describe('UserClientService 테스트', () => {
     await service.revokeRefreshToken('hmac-hash')
 
     expect(userGrpcService.revokeRefreshToken).toHaveBeenCalledWith({
+      revokedReason: 'logout',
       revoked_reason: 'logout',
+      tokenHash: 'hmac-hash',
       token_hash: 'hmac-hash',
     })
   })

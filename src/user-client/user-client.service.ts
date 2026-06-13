@@ -54,21 +54,33 @@ type UserGrpcService = {
     password?: string
   }): Observable<AuthenticateUserGrpcResponse>
   registerRefreshToken(request: {
+    expiresAt?: string
     expires_at?: string
+    tokenFamily?: string
     token_family?: string
+    tokenHash?: string
     token_hash?: string
+    userId?: string
     user_id?: string
   }): Observable<RefreshTokenGrpcResponse>
   revokeRefreshToken(request: {
+    revokedReason?: string
     revoked_reason?: string
+    tokenHash?: string
     token_hash?: string
   }): Observable<RefreshTokenGrpcResponse>
   rotateRefreshToken(request: {
+    expiresAt?: string
     expires_at?: string
+    nextTokenHash?: string
     next_token_hash?: string
+    revokedReason?: string
     revoked_reason?: string
+    tokenFamily?: string
     token_family?: string
+    tokenHash?: string
     token_hash?: string
+    userId?: string
     user_id?: string
   }): Observable<RefreshTokenGrpcResponse>
 }
@@ -84,7 +96,7 @@ export class UserClientService implements OnModuleInit {
   }
 
   async getUser(userId: string): Promise<GatewayUser> {
-    const user = await firstValueFrom(this.userService.getUser({ user_id: userId }))
+    const user = await firstValueFrom(this.userService.getUser({ userId, user_id: userId }))
 
     return this.toGatewayUser(user)
   }
@@ -96,9 +108,10 @@ export class UserClientService implements OnModuleInit {
   ): Promise<GatewayUser> {
     const response = await firstValueFrom(
       this.userService.createPasswordUser({
+        displayName,
+        display_name: displayName,
         email,
         password,
-        display_name: displayName,
       }),
     )
 
@@ -132,9 +145,13 @@ export class UserClientService implements OnModuleInit {
   }): Promise<RefreshTokenResult> {
     const response = await firstValueFrom(
       this.userService.registerRefreshToken({
+        expiresAt: input.expiresAt.toISOString(),
         expires_at: input.expiresAt.toISOString(),
+        tokenFamily: input.tokenFamily,
         token_family: input.tokenFamily,
+        tokenHash: input.tokenHash,
         token_hash: input.tokenHash,
+        userId: input.userId,
         user_id: input.userId,
       }),
     )
@@ -151,11 +168,17 @@ export class UserClientService implements OnModuleInit {
   }): Promise<RefreshTokenResult> {
     const response = await firstValueFrom(
       this.userService.rotateRefreshToken({
+        expiresAt: input.expiresAt.toISOString(),
         expires_at: input.expiresAt.toISOString(),
+        nextTokenHash: input.nextTokenHash,
         next_token_hash: input.nextTokenHash,
+        revokedReason: 'rotated',
         revoked_reason: 'rotated',
+        tokenFamily: input.tokenFamily,
         token_family: input.tokenFamily,
+        tokenHash: input.tokenHash,
         token_hash: input.tokenHash,
+        userId: input.userId,
         user_id: input.userId,
       }),
     )
@@ -166,7 +189,9 @@ export class UserClientService implements OnModuleInit {
   async revokeRefreshToken(tokenHash: string): Promise<RefreshTokenResult> {
     const response = await firstValueFrom(
       this.userService.revokeRefreshToken({
+        revokedReason: 'logout',
         revoked_reason: 'logout',
+        tokenHash,
         token_hash: tokenHash,
       }),
     )

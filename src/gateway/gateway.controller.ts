@@ -39,6 +39,7 @@ type CreateAudioUploadSessionRequest = {
 }
 
 type UserResponse = {
+  displayName?: string
   id: string
   email: string
   display_name: string
@@ -46,8 +47,12 @@ type UserResponse = {
 }
 
 type AuthTokenResponse = {
+  accessToken?: string
   access_token: string
+  expiresIn?: number
   refresh_token: string
+  refreshExpiresIn?: number
+  refreshToken?: string
   expires_in: number
   refresh_expires_in: number
   user: UserResponse
@@ -198,8 +203,12 @@ export class GatewayController {
     },
   ): AuthTokenResponse {
     return {
+      accessToken: tokens.accessToken,
       access_token: tokens.accessToken,
+      expiresIn: tokens.expiresIn,
       refresh_token: tokens.refreshToken,
+      refreshExpiresIn: tokens.refreshExpiresIn,
+      refreshToken: tokens.refreshToken,
       expires_in: tokens.expiresIn,
       refresh_expires_in: tokens.refreshExpiresIn,
       user: this.toUserResponse(user),
@@ -222,6 +231,7 @@ export class GatewayController {
     role: string
   }): UserResponse {
     return {
+      displayName: user.displayName,
       id: user.id,
       email: user.email,
       display_name: user.displayName,
